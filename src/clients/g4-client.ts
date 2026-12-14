@@ -3,6 +3,7 @@
  *
  * Endpoint contracts:
  * - POST api/v4/g4/automation/invoke          body: automation (bot) JSON, returns the automation response.
+ * - GET  api/v4/g4/automation/stop/{id}       stops every run of the automation id; answers when they ended.
  * - PUT  api/v4/g4/environments/{name}?encode  body: environment parameters, 2xx on success.
  * - GET  api/v4/g4/ping                       2xx when the engine is up.
  *
@@ -12,6 +13,9 @@
  */
 import * as http from 'node:http';
 import * as https from 'node:https';
+
+// How long a stop request waits for the engine: the engine itself waits up to 60 seconds for the runs to end.
+const STOP_TIMEOUT_MILLISECONDS = 70000;
 
 /**
  * Thin wrapper over fetch for the G4 engine.
@@ -42,7 +46,7 @@ export class G4Client {
      * @remarks
      * Never throws: transport failures, non-2xx answers, and unreadable bodies come back as an
      * error result so the caller can mark the bot broken. Aborting the signal cancels the request
-     * on this side only; the engine may finish the session.
+     * on this side only; stopAutomation is what ends the run on the engine.
      *
      * @param automation - The automation request body (the merged bot).
      * @param signal - Aborts the request (Stop).
@@ -73,6 +77,27 @@ export class G4Client {
                 aborted: isAbort,
                 error: isAbort ? 'Canceled.' : `Engine unreachable at ${this._baseUrl}: ${G4Client.getErrorReason(error)}`
             };
+        }
+    }
+
+    /**
+     * Asks the engine to stop every run of an automation.
+     *
+     * @remarks
+     * Never throws. The engine stops all the data rows, stages and jobs of the automation id and answers
+     * when the runs have ended, which is why the call waits longer than the other calls of this client.
+     *
+     * @param automationId - The reference id the automation was sent with.
+     * @returns Null when the engine stopped the automation, or the error text.
+     */
+    public async stopAutomation(automationId: string): Promise<string | null> {
+        try {
+            const url = `${this._baseUrl}/api/v4/g4/automation/stop/${encodeURIComponent(automationId)}`;
+            const response = await fetch(url, { signal: AbortSignal.timeout(STOP_TIMEOUT_MILLISECONDS) });
+
+            return response.ok ? null : `HTTP ${response.status} ${response.statusText}: ${G4Client.getShortText(await response.text())}`;
+        } catch (error: any) {
+            return G4Client.getErrorReason(error);
         }
     }
 

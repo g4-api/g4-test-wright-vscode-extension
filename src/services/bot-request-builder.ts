@@ -10,6 +10,8 @@
  * - a selected environment sets settings.environmentsSettings.defaultEnvironment.
  */
 
+import * as crypto from 'node:crypto';
+
 // Manifest settings sections that configure the VS Code client, not the engine.
 const CLIENT_ONLY_SETTINGS = new Set([
     'clientLogConfiguration',
@@ -58,6 +60,26 @@ export class BotRequestBuilder {
         }
 
         return request;
+    }
+
+    /**
+     * Gives a request its own automation id, so this one run can be stopped on the engine.
+     *
+     * @remarks
+     * Mutates the request. The engine stops a run by its automation id, and it stops every run that carries
+     * that id, so the id a bot file holds is replaced: two runs of the same bot, in this window or in
+     * another one, must never stop each other. The other members of the reference stay as they are.
+     *
+     * @param request - The request built for one run of a bot.
+     * @returns The new automation id.
+     */
+    public static setRunReference(request: any): string {
+        const reference = BotRequestBuilder.testPlainObject(request.reference) ? request.reference : {};
+        const automationId = `test-wright-${crypto.randomUUID()}`;
+
+        request.reference = { ...reference, id: automationId };
+
+        return automationId;
     }
 
     /**
