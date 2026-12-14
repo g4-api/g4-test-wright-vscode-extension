@@ -2,6 +2,20 @@
 
 All notable user-visible changes to G4 Studio Test Wright are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased
+
+### Fixed
+
+- **Stop** stops the bots on the engine. Before, Stop only ended the run in Test Wright, and the engine went on with
+  the bot: its remaining steps, jobs and data rows still ran, and its browser stayed open. Now Test Wright asks the
+  G4 Hub to stop every bot that was running. With G4 Hub 2026.12.14.96 or later this ends all the data rows, jobs and
+  browsers of those bots.
+
+### Changed
+
+- Each run of a bot is sent with its own automation ID (`reference.id`) in place of the one in the bot file, so
+  stopping one run never stops another run of the same bot. The bot file is not changed.
+
 ## 2026.12.15
 
 ### Changed

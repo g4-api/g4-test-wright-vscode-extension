@@ -55,8 +55,8 @@ export class RunService implements vscode.Disposable {
     // Fires when the number of active runs changes.
     private readonly _onActiveRunsChanged = new vscode.EventEmitter<number>();
 
-    // Active runs by id: their abort controllers and whether Stop was requested.
-    private readonly _activeRuns = new Map<number, { controllers: Set<AbortController>; canceled: boolean }>();
+    // Active runs by id: the bots in flight and whether Stop was requested.
+    private readonly _activeRuns = new Map<number, RunEntry>();
 
     // Run folders of the active runs, so two runs started in the same millisecond never share one.
     private readonly _activeRunFolders = new Set<string>();
@@ -103,7 +103,7 @@ export class RunService implements vscode.Disposable {
      * @returns The run summary once every bot finished (or was canceled).
      */
     public async invokeRun(request: RunRequest): Promise<RunSummary> {
-        const runEntry = { controllers: new Set<AbortController>(), canceled: false };
+        const runEntry: RunEntry = { canceled: false, invocations: new Map<AbortController, Invocation>() };
         const startedAt = new Date();
         const { runName, runFolder } = this.newRunFolder(startedAt);
         const manifest = Utilities.updateManifest();
@@ -251,7 +251,13 @@ export class RunService implements vscode.Disposable {
     }
 
     /**
-     * Stops a run: in-flight requests are aborted and unstarted bots are skipped.
+     * Stops a run: the bots in flight are stopped on the engine and unstarted bots are skipped.
+     *
+     * @remarks
+     * Each bot in flight is stopped twice over. The engine is asked to stop its automation, which ends all
+     * its data rows, jobs and browsers there; and the request that waits for its response is aborted, so
+     * the run ends here at once and does not wait for the engine. The engine is not awaited: it answers
+     * when the automation has ended, and a failure is only logged, because the run is already over here.
      *
      * @param runId - The run to stop.
      * @returns True when the run was active.
@@ -263,8 +269,16 @@ export class RunService implements vscode.Disposable {
             return false;
         }
 
+        // Keep the bots that wait for their turn from starting.
         runEntry.canceled = true;
-        runEntry.controllers.forEach((controller) => controller.abort());
+
+        for (const [controller, invocation] of runEntry.invocations) {
+            // Ask the engine to stop the automation before this side stops listening to it.
+            void this.stopAutomation(invocation);
+
+            // End the bot here without waiting for the engine.
+            controller.abort();
+        }
 
         return true;
     }
@@ -306,13 +320,21 @@ export class RunService implements vscode.Disposable {
         await Promise.all(Array.from({ length: workerCount }, runWorker));
     }
 
+    // Asks the engine to stop one bot in flight, and logs the engine's refusal or silence.
+    private async stopAutomation(invocation: Invocation): Promise<void> {
+        const error = await invocation.client.stopAutomation(invocation.automationId);
+
+        if (error !== null) {
+            this._logger.warning(`The engine did not confirm the stop of automation ${invocation.automationId}: ${error}`);
+        }
+    }
+
     // Runs one plan item in one pass and fills its record.
     private async invokeTest(request: RunRequest, record: TestRecord, context: TestContext): Promise<void> {
         const controller = new AbortController();
         const recordLabel = RunService.getRecordLabel(record);
 
         // Mark the record as running and tell the page which plan item (and iteration) started.
-        context.runEntry.controllers.add(controller);
         record.status = 'running';
         record.start = Date.now();
         this._onRunEvent.fire({ runId: request.runId, type: 'start', id: record.key, iteration: record.iteration });
@@ -346,6 +368,19 @@ export class RunService implements vscode.Disposable {
             // and a static bot keeps its request unchanged. The record keeps the row actually sent.
             if (record.values !== undefined) {
                 record.values = DataSetService.setDataSource(automation, bot, record.values);
+            }
+
+            // Give the request its own automation id and list it, so Stop can end this run on the engine.
+            const automationId = BotRequestBuilder.setRunReference(automation);
+
+            context.runEntry.invocations.set(controller, { automationId, client: context.client });
+
+            // A Stop that arrived while the bot was being read has nothing to stop on the engine yet.
+            if (context.runEntry.canceled) {
+                record.status = 'canceled';
+                record.message = 'Canceled before it started.';
+
+                return;
             }
 
             const result = await context.client.invokeAutomation(automation, controller.signal);
@@ -389,7 +424,7 @@ export class RunService implements vscode.Disposable {
             // Close the plan item's timing and release its abort controller.
             record.stop = Date.now();
             record.duration = record.stop - record.start;
-            context.runEntry.controllers.delete(controller);
+            context.runEntry.invocations.delete(controller);
 
             // Report every execution of the item: one per data row when it was split, otherwise itself.
             for (const resultRecord of context.rowRecords.get(record) ?? [record]) {
@@ -719,6 +754,28 @@ interface RowRecordsOptions {
 }
 
 /**
+ * One bot in flight: what Stop needs to end it on the engine.
+ */
+interface Invocation {
+    /** The automation id the bot was sent with, which is unique to this one run of the bot. */
+    automationId: string;
+
+    /** The client of the engine the bot runs on. */
+    client: G4Client;
+}
+
+/**
+ * One active run: its bots in flight and whether Stop was requested.
+ */
+interface RunEntry {
+    /** True once Stop was requested, so the bots that wait for their turn do not start. */
+    canceled: boolean;
+
+    /** The bots in flight, by the controller that aborts each one's request. */
+    invocations: Map<AbortController, Invocation>;
+}
+
+/**
  * One pass of a run: the whole suite runs once per pass.
  */
 interface RunPass {
@@ -736,7 +793,7 @@ interface TestContext {
     client: G4Client;
     manifest: any;
     runFolder: string;
-    runEntry: { controllers: Set<AbortController>; canceled: boolean };
+    runEntry: RunEntry;
     usedReportNames: Set<string>;
 
     /** Row records of plan-item records that were split by data row, filled by invokeTest. */

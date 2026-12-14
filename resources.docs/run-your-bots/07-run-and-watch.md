@@ -95,7 +95,7 @@ Click **Stop** (the red square) at any time:
 2. **Summary** — the run ends at once, with its counts.
 3. **Run canceled** — confirms you stopped it.
 
-> **📝 Note:** Stop ends the run on the Test Wright side right away. The engine may still finish the step it was doing.
+> **📝 Note:** Stop ends the run on the Test Wright side right away, and asks the engine to stop every bot that was running. The engine ends all the data rows, jobs and browsers of those bots. A bot of another run, even the same bot, is not stopped.
 
 ---
 
@@ -107,6 +107,7 @@ Each bot is sent as it is in its file, plus a few values from your project's `ma
 - Anything the bot doesn't set itself (for example the driver) is taken from the manifest.
 - Anything the bot **does** set stays as the bot has it.
 - The environment you picked becomes the bot's environment.
+- Each run of a bot gets its own automation ID in place of the one in the bot file. Stop uses it to end that one run on the engine.
 - Steps you disabled in the Workflow Editor are left out, with everything inside them. This is the same as a run from the Workflow Editor.
 
 Your bot files are never changed.
