@@ -2,6 +2,21 @@
 
 All notable user-visible changes to G4 Studio Test Wright are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased
+
+### Changed
+
+- Test Wright leaves the disabled steps of a bot out of a run, as the Workflow editor does. A step is disabled in the
+  Workflow editor, which writes `capabilities["sqd:options"].disabled` into the bot file. A disabled action, job,
+  stage or container is left out with everything inside it, and a job or a stage that has nothing left is left out
+  too. The bot file is not changed. Before, Test Wright ran the disabled steps.
+- A bot whose every step is disabled is not sent to the engine. It is reported as broken with the message
+  "Nothing to run: every step is disabled."
+
+### Added
+
+- Unit tests for the disabled steps filter.
+
 ## 2026.11.14
 
 ### Added
