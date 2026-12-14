@@ -38,6 +38,7 @@ import { AllureConverter } from './allure-converter';
 import { BotRequestBuilder } from './bot-request-builder';
 import { BotsDiscoveryService } from './bots-discovery-service';
 import { DataSetService } from './data-set-service';
+import { DisabledStepsFilter } from './disabled-steps-filter';
 import {
     ResponseSplitter,
     RowResponse
@@ -329,7 +330,17 @@ export class RunService implements vscode.Disposable {
                 return;
             }
 
-            const automation = BotRequestBuilder.newRequest(bot, context.manifest, request.environment);
+            // Build the request, then leave out the steps the Workflow Editor disabled, as its own runs do.
+            const botAutomation = BotRequestBuilder.newRequest(bot, context.manifest, request.environment);
+            const automation = DisabledStepsFilter.newRunAutomation(botAutomation);
+
+            // A bot with nothing left is not sent; the engine would only reject an empty automation.
+            if (DisabledStepsFilter.testNothingToRun(botAutomation, automation)) {
+                record.status = 'broken';
+                record.message = DisabledStepsFilter.NOTHING_TO_RUN_MESSAGE;
+
+                return;
+            }
 
             // Send this iteration's row of the item; the bot's current columns decide what is sent,
             // and a static bot keeps its request unchanged. The record keeps the row actually sent.
