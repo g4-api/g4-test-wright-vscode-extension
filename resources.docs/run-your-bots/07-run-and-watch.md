@@ -107,8 +107,11 @@ Each bot is sent as it is in its file, plus a few values from your project's `ma
 - Anything the bot doesn't set itself (for example the driver) is taken from the manifest.
 - Anything the bot **does** set stays as the bot has it.
 - The environment you picked becomes the bot's environment.
+- Steps you disabled in the Workflow Editor are left out, with everything inside them. This is the same as a run from the Workflow Editor.
 
 Your bot files are never changed.
+
+> **📝 Note:** A bot whose every step is disabled has nothing to run. Test Wright does not send it, and marks it **Broken** with the message "Nothing to run: every step is disabled."
 
 ---
 
