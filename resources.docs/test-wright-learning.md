@@ -103,12 +103,13 @@ A bot is red, a run says **Broken**, or the engine does not answer. These short 
 
 ## Quick help
 
-Not sure which path you need? These three pages cover the whole product.
+Not sure which path you need? These four pages cover the whole product.
 
 | Page | Best for | What it holds |
 | --- | --- | --- |
 | [Troubleshooting](troubleshooting.md) | A message you do not understand | One card per message: cause, check, fix, and the source line |
 | [Recipes](recipes.md) | A common job | Five short recipes: nightly smoke run, one bot for ten users, DEV and QA, share a report offline, rerun a single failure |
+| [Run bots from a script](run-bots-from-a-script.md) | Running bots in a CI job or with no VS Code | Export a bot, a folder, or a testing plan as a `.cmd` or `.sh` script, its options, its reports, and its exit codes |
 | [Files and settings reference](files-and-settings-reference.md) | Looking up a field or a key | Every file Test Wright reads or writes, the manifest keys it uses, the merge rule, and its limits |
 
 ---

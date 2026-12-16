@@ -158,6 +158,44 @@ export class DataSetService {
     }
 
     /**
+     * Replaces a data source file named relative to its bot with the file's absolute path, on an engine request.
+     *
+     * @param request - The engine request (changed in place).
+     * @param filePath - The bot file the request was built from.
+     *
+     * @remarks
+     * The engine resolves a relative path against its own working folder, while the row count resolves it against
+     * the bot's folder. Sending the absolute path makes both read the same file. Inline JSON, Base64, an absolute
+     * path, and a relative name with no file next to the bot are sent unchanged.
+     */
+    public static async resolveSourcePath(request: any, filePath: string): Promise<void> {
+        // Leave a request without a text source, or with an absolute path, as it is.
+        const source = request?.dataSource?.source;
+        const isRelativeSource = typeof source === 'string' && source.trim() !== '' && !path.isAbsolute(source.trim());
+
+        if (!isRelativeSource) {
+            return;
+        }
+
+        // Resolve the name against the bot's folder, and keep the source unless a file is really there.
+        const sourcePath = path.resolve(path.dirname(filePath), source.trim());
+
+        try {
+            const stat = await fs.stat(sourcePath);
+
+            if (!stat.isFile()) {
+                return;
+            }
+        } catch {
+            // Not a file next to the bot: the source is inline JSON or Base64, or a name the engine resolves.
+            return;
+        }
+
+        // Point the request at the file the bot names.
+        request.dataSource.source = sourcePath;
+    }
+
+    /**
      * Sets the one-row data source of an iteration on an engine request.
      *
      * @param request - The engine request (changed in place).

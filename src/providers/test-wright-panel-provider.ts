@@ -14,6 +14,7 @@ import * as vscode from 'vscode';
 import { existsSync } from 'node:fs';
 import { AllureConverter } from '../services/allure-converter';
 import { AllureReportService } from '../services/allure-report-service';
+import { BotScriptExportDialogs } from '../extensions/bot-script-export-dialogs';
 import { BotsDiscoveryService } from '../services/bots-discovery-service';
 import { BrandingService } from '../services/branding-service';
 import { DataSetService } from '../services/data-set-service';
@@ -26,6 +27,7 @@ import { RunReportProvider } from './run-report-provider';
 import { RunService } from '../services/run-service';
 import { Utilities } from '../extensions/utilities';
 import { WebviewPages } from '../extensions/webview-pages';
+import type { PlanExportResult } from '../extensions/bot-script-export-dialogs';
 
 // Workspace state key of the persisted page session (folders, plan, layout).
 const SESSION_STATE_KEY = 'g4TestWright.session';
@@ -218,6 +220,50 @@ export class TestWrightPanelProvider implements vscode.Disposable {
         });
     }
 
+    // Exports the panel's plan as a .cmd or .sh script: reads the plan the page sent (its checked items as Run sends
+    // them), then asks the export questions and writes the export. A value of the wrong type falls back to an empty
+    // one, and an item without its bot, bots root, or plan position refuses the whole export instead of half a plan.
+    private async exportPlanScript(payload: any): Promise<PlanExportResult> {
+        // Read the items with their run fields and their own bots root.
+        const convertToText = (value: unknown): string => (typeof value === 'string' ? value : '');
+        const convertToRows = (value: unknown): Record<string, string>[] => {
+            return Array.isArray(value) ? value.map((row) => ({ ...row })) : [];
+        };
+        const pageItems: any[] = Array.isArray(payload?.items) ? payload.items : [];
+        const items = pageItems.map((item) => ({
+            key: convertToText(item?.key),
+            id: convertToText(item?.id),
+            folder: convertToText(item?.folder),
+            name: convertToText(item?.name),
+            suite: convertToText(item?.suite),
+            tags: Array.isArray(item?.tags) ? item.tags.filter((tag: unknown) => typeof tag === 'string') : [],
+            position: typeof item?.position === 'number' ? item.position : 0,
+            data: convertToRows(item?.data)
+        }));
+
+        // Refuse a damaged item, which would name a wrong bot file or report.
+        const isDamaged = items.some((item) => item.id === '' || item.folder === '' || item.position < 1);
+
+        if (isDamaged) {
+            return { error: 'The plan sent for the export is incomplete. Reload the window and export again.' };
+        }
+
+        // Hand the plan to the shared export flow, with the runner this extension ships.
+        const pageIterations: any[] = Array.isArray(payload?.iterations) ? payload.iterations : [];
+        const iterations = pageIterations.map((iteration) => ({ include: iteration?.include !== false }));
+
+        return BotScriptExportDialogs.invokePlanExport({
+            botsFolder: convertToText(payload?.botsFolder),
+            environment: convertToText(payload?.environment),
+            items,
+            iterations,
+            logger: this._logger,
+            parallel: payload?.parallel === true,
+            planName: convertToText(payload?.planName),
+            runnerPath: path.join(this._context.extensionPath, 'dist', 'g4-bot-runner.js')
+        });
+    }
+
     // Reads the number of a panel from its title: 1 for the first panel, n for 'G4 Test Wright (n)'.
     private static getPanelNumber(title: string): number {
         const match = PANEL_NUMBER_PATTERN.exec(title);
@@ -266,6 +312,7 @@ export class TestWrightPanelProvider implements vscode.Disposable {
                 }
             },
             'run:stop': async (payload) => this._runService.stopRun(payload.runId),
+            'plan:exportScript': async (payload) => this.exportPlanScript(payload),
             'plans:save': async (payload) => this.savePlanAs(payload.plan, payload.defaultName),
             'plans:saveToFolder': async (payload) => {
                 const filePath = path.join(payload.folderPath, payload.fileName);

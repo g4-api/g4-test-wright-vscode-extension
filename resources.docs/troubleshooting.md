@@ -20,14 +20,14 @@ Where a message has a card there, the card below is short and links to it.
 - **Cause:** The folder open in VS Code has no `manifest.json` (and none in its `src` folder).
 - **Check:** Look at the first lines of the console. Open the Explorer and look for `manifest.json`.
 - **Fix:** Open your G4 project folder (**File → Open Folder**). Without a manifest, Test Wright uses the default engine address and the default folders.
-- **Source:** `resources.components/test-wright/modules/test-wright-persistence.js:112`
+- **Source:** `resources.components/test-wright/modules/test-wright-persistence.js:114`
 
 ### Host defaults unavailable: <reason>
 
 - **Cause:** The request `app:getDefaults` failed when the page started, so the defaults were not read. The reason after the colon is the error.
 - **Check:** Open the **G4 Test Wright** output channel and look for an error near the start.
 - **Fix:** Run **Developer: Reload Window**. If it comes back, close the Test Wright tab and open it again with **Open New Test Wright Tab**.
-- **Source:** `resources.components/test-wright/test-wright.js:135`
+- **Source:** `resources.components/test-wright/test-wright.js:136`
 
 ### Open a G4 project (the folder that holds manifest.json) to add the practice bots
 
@@ -41,7 +41,7 @@ Where a message has a card there, the card below is short and links to it.
 - **Cause:** The page sent a request name the extension has no handler for.
 - **Check:** The error shows up in the console as a failed action.
 - **Fix:** Run **Developer: Reload Window**, then open Test Wright again.
-- **Source:** `src/providers/test-wright-panel-provider.ts:441` (returned to the page at `:449`)
+- **Source:** `src/providers/test-wright-panel-provider.ts:491` (returned to the page at `:499`)
 
 ---
 
@@ -52,28 +52,28 @@ Where a message has a card there, the card below is short and links to it.
 - **Cause:** The bots folder you picked was moved or deleted.
 - **Check:** The console shows `Discovery failed:` with this text.
 - **Fix:** Click **Browse** next to **Bots**, pick an existing folder, and press **Discover Bots**.
-- **Source:** `src/services/bots-discovery-service.ts:42`
+- **Source:** `src/services/bots-discovery-service.ts:52`
 
 ### '<path>' is not a folder
 
 - **Cause:** The bots path points at a file.
 - **Check:** The console shows `Discovery failed:` with this text.
 - **Fix:** Pick the folder that holds your bots, not a file inside it.
-- **Source:** `src/services/bots-discovery-service.ts:39`
+- **Source:** `src/services/bots-discovery-service.ts:49`
 
 ### <bot>: skipped, no 'stages' array (not a bot)
 
 - **Cause:** The file is valid JSON, but it has no `stages` list, so it is not a bot.
 - **Check:** Open the file and look for a top-level `stages`.
 - **Fix:** Fix the bot, or ignore the line if the file is not a bot. See [Run Your Bots, Module 3](run-your-bots/03-discover-your-bots.md).
-- **Source:** `src/services/bots-discovery-service.ts:54`
+- **Source:** `src/services/bots-discovery-service.ts:64`
 
 ### <bot>: skipped, invalid JSON (<reason>)
 
 - **Cause:** The file cannot be parsed. The reason is the parser's message.
 - **Check:** Open the file. VS Code underlines the broken place.
 - **Fix:** Repair the JSON and press **Discover Bots** again.
-- **Source:** `src/services/bots-discovery-service.ts:60`
+- **Source:** `src/services/bots-discovery-service.ts:70`
 
 ### <bot> opened as text: install the G4 Engine Client extension to open bots in the Workflow Editor
 
@@ -104,44 +104,53 @@ Where a message has a card there, the card below is short and links to it.
 - **Cause:** The file is not a Test Wright plan (`type` is not `g4-test-wright-plan`, or it cannot be read).
 - **Check:** Open the file and look at the first lines.
 - **Fix:** Pick a plan that Test Wright saved or exported. See [Run Your Bots, Module 5](run-your-bots/05-keep-your-plans.md).
-- **Source:** `src/providers/test-wright-panel-provider.ts:284`, `:382`; shown by `resources.components/test-wright/modules/test-wright-plan-files.js:28`, `:333`
+- **Source:** `src/providers/test-wright-panel-provider.ts:334`, `:432`; shown by `resources.components/test-wright/modules/test-wright-plan-files.js:28`, `:409`
 
 ### Import failed: <reason>
 
 - **Cause:** The picked file is not a plan (or, for iterations, not a data file).
 - **Check:** The reason after the colon says which kind of file it was expected to be.
 - **Fix:** Pick the right kind of file. For data files see [Data-Driven Runs](data-driven-runs/troubleshooting.md).
-- **Source:** `resources.components/test-wright/modules/test-wright-plan-files.js:147`, `resources.components/test-wright/modules/test-wright-data.js:353`
+- **Source:** `resources.components/test-wright/modules/test-wright-plan-files.js:219`, `resources.components/test-wright/modules/test-wright-data.js:353`
 
 ### Nothing to save: the plan is empty
 
 - **Cause:** **Save to repository** has no rows to save.
 - **Fix:** Add bots to the plan, then save.
-- **Source:** `resources.components/test-wright/modules/test-wright-plan-files.js:234`
+- **Source:** `resources.components/test-wright/modules/test-wright-plan-files.js:308`
 
 ### Open a workspace folder or select a plans folder first
 
 - **Cause:** No project is open and no plans folder is picked, so there is nowhere to save.
 - **Fix:** Open your project folder, or pick a plans folder with **Browse** in the Test Plans Repository.
-- **Source:** `resources.components/test-wright/modules/test-wright-plan-files.js:242`
+- **Source:** `resources.components/test-wright/modules/test-wright-plan-files.js:316`
 
 ### Save to repository failed: <reason>
 
 - **Cause:** The file could not be written, for example the folder is read-only or the disk is full.
 - **Fix:** Check the plans folder, then save again.
-- **Source:** `resources.components/test-wright/modules/test-wright-plan-files.js:298`
+- **Source:** `resources.components/test-wright/modules/test-wright-plan-files.js:374`
 
 ### A plan named "<name>" is already in the repository. Replace it with the current plan?
 
 - **Cause:** This is a confirmation. A plan with that name is already saved.
 - **Fix:** Click **Replace** to overwrite, or cancel and save under another name.
-- **Source:** `resources.components/test-wright/modules/test-wright-plan-files.js:274`
+- **Source:** `resources.components/test-wright/modules/test-wright-plan-files.js:348`
 
 ### Plans scan error: <reason>
 
 - **Cause:** The plans folder could not be read.
 - **Fix:** Check that the folder exists, then press refresh in the Test Plans Repository.
-- **Source:** `resources.components/test-wright/modules/test-wright-plan-files.js:437`
+- **Source:** `resources.components/test-wright/modules/test-wright-plan-files.js:516`
+
+### The plan was not exported: `<n>` bot file(s) are missing. Fix the plan first
+
+- **Cause:** **Export plan as script** found a checked plan item whose bot file is not on the disk. Nothing was written.
+- **Check:** The message lists the missing files. The console shows `Export plan as script failed`.
+- **Fix:** Remove or uncheck those items, or put the files back, then export again. See
+  [Run bots from a script](run-bots-from-a-script.md).
+- **Source:** `src/extensions/bot-script-export-dialogs.ts:125`; shown by
+  `resources.components/test-wright/modules/test-wright-plan-files.js:95`
 
 ---
 
@@ -158,14 +167,14 @@ Where a message has a card there, the card below is short and links to it.
 - **Cause:** The file name has a character the engine does not accept, or the file is not valid JSON, or it is not a list of names and values.
 - **Check:** The issue after the colon says which one. A file name may hold letters, digits, and `_` only.
 - **Fix:** Rename or repair the file, then click **Refresh**. See [Run Your Bots, Module 6](run-your-bots/06-choose-an-environment.md).
-- **Source:** `resources.components/test-wright/modules/test-wright-environments.js:72`; the issues are written at `src/services/bots-discovery-service.ts:96` and `:104`
+- **Source:** `resources.components/test-wright/modules/test-wright-environments.js:72`; the issues are written at `src/services/bots-discovery-service.ts:106` and `:114`
 
 ### Environment '<name>' was not synced to the engine: <reason>
 
 - **Cause:** The environment file could not be sent to the engine at the start of the run.
 - **Check:** The reason says why. The engine may be stopped, or the name may be rejected.
 - **Fix:** Fix the cause and run again. The run goes on with the engine's own copy of the environment, if it has one.
-- **Source:** `src/services/run-service.ts:406` (name rule at `:390`, unreadable file at `:398`)
+- **Source:** `src/services/run-engine.ts:461` (name rule at `:445`, unreadable file at `:453`)
 
 ### Environments scan failed: <reason>
 
@@ -182,32 +191,32 @@ Where a message has a card there, the card below is short and links to it.
 - **Cause:** The run stopped before it could finish. The reason is the extension's message.
 - **Check:** Open the **G4 Test Wright** output channel for the full error.
 - **Fix:** Fix the cause, then run again. See [Diagnose a Failing Run](diagnose-a-failing-run/README.md).
-- **Source:** `resources.components/test-wright/modules/test-wright-runner.js:125`
+- **Source:** `resources.components/test-wright/modules/test-wright-runner.js:149`
 
 ### The bot file cannot be read: <reason>
 
 - **Cause:** The bot was moved, deleted, or locked after it was added to the plan.
 - **Fix:** Put the file back, or remove the row and add the bot again.
-- **Source:** `src/services/run-service.ts:317`
+- **Source:** `src/services/run-engine.ts:342`
 
 ### Canceled before it started. / Canceled while running
 
 - **Cause:** You stopped the run. A bot that had not started is **Canceled** with the first message. A bot that was running is **Canceled** with the second.
 - **Fix:** Run again if you stopped by mistake.
-- **Source:** `src/services/run-service.ts:158`, `:334`
+- **Source:** `src/services/run-engine.ts:147`, `:390`
 
 ### Stopping run(s)... (requests in flight are abandoned; the engine may finish its session)
 
 - **Cause:** This is a notice after **Stop**. Test Wright stops waiting for the engine. The engine is not told to cancel.
 - **Fix:** Nothing to fix. If the engine keeps working, wait for it, or restart it.
-- **Source:** `resources.components/test-wright/test-wright.js:413`
+- **Source:** `resources.components/test-wright/test-wright.js:415`
 
 ### The engine answered, but the result could not be saved or evaluated: <reason>
 
 - **Cause:** The engine returned a response, but writing the report file or reading the response failed.
 - **Check:** The reason says which. A full disk and a missing reports folder are the usual causes.
 - **Fix:** Fix the cause and run again.
-- **Source:** `src/services/run-service.ts:360`
+- **Source:** `src/services/run-engine.ts:422`
 
 ### The engine response holds no automation session
 
@@ -247,7 +256,7 @@ All the iteration messages (`Run refused`, `Every iteration is excluded`, `Not i
 
 - **Cause:** The file is not a `run.json` that Test Wright wrote (`type` is not `g4-test-wright-run`).
 - **Fix:** Pick the `run.json` from a run folder.
-- **Source:** `src/providers/test-wright-panel-provider.ts:290`
+- **Source:** `src/providers/test-wright-panel-provider.ts:340`
 
 ### '<file>' is not a Test Wright run record
 
@@ -312,13 +321,13 @@ All the iteration messages (`Run refused`, `Every iteration is excluded`, `Not i
 
 - **Cause:** The folder holds no `<run>-allure/results`.
 - **Fix:** Turn **Collect** on and run again, or convert the run.
-- **Source:** `src/services/allure-report-service.ts:282`
+- **Source:** `src/services/allure-report-service.ts:214`
 
 ### This Allure report is already being generated. Wait for it to open
 
 - **Cause:** A second request came for the same report folder while the first was still being written.
 - **Fix:** Wait for the first report to open.
-- **Source:** `src/services/allure-report-service.ts:293`
+- **Source:** `src/services/allure-report-service.ts:225`
 
 ---
 

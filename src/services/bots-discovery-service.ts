@@ -9,15 +9,25 @@ import * as path from 'node:path';
 import { BotTest, DiscoveryResult, EnvironmentEntry } from '../models/test-wright-models';
 import { JsonReader } from '../extensions/json-reader';
 
-// File extensions that hold bots (lower case, with the dot).
-const BOT_EXTENSIONS = new Set(['.json', '.g4', '.g4bot']);
+/**
+ * The file extensions that hold bots (lower case, with the dot).
+ *
+ * @remarks
+ * Shared with the Export as Script copies, so an export copies exactly the bots discovery lists.
+ */
+export const BOT_EXTENSIONS: ReadonlySet<string> = new Set(['.json', '.g4', '.g4bot']);
 
 // Environment names the engine accepts (its PUT environments/{name} route checks \w+).
 // Linear: one character class with a single quantifier, anchored.
 const ENVIRONMENT_NAME_PATTERN = /^\w+$/;
 
-// Folders never scanned: tool folders and hidden folders (for example .repositories).
-const SKIPPED_FOLDERS = new Set(['node_modules', 'reports']);
+/**
+ * The folders never scanned, besides hidden folders (for example .repositories): tool and report folders.
+ *
+ * @remarks
+ * Lower case. Shared with the Export as Script copies, so an export skips the same folders discovery skips.
+ */
+export const SKIPPED_FOLDERS: ReadonlySet<string> = new Set(['node_modules', 'reports']);
 
 /**
  * Scans the file system for bots and environments.

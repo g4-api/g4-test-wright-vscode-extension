@@ -22,7 +22,7 @@ After Allure writes the report, Test Wright goes through **every** `.html` page 
 | Change | What it does |
 | --- | --- |
 | Remote scripts are removed | Any script whose `src` points to another host, and any Google Analytics code (`googletagmanager` or `gtag(`), is dropped. The report's own scripts stay. |
-| A Content Security Policy is added | A `meta` tag at the top of `<head>`. The page may load scripts, styles, data, fonts, images, and frames only from its own server. `data:` and `blob:` are allowed for icons and attachments. |
+| A Content Security Policy is added | A `meta` tag at the top of `<head>`. The page may load scripts, styles, data, fonts, images, and frames only from its own server. `data:` and `blob:` are allowed for icons, attachments, and the data a single-file report embeds; neither leaves the machine. |
 | A link guard is added | A small script that runs first, described in step 2. |
 
 A page that already holds the guard is left alone, so opening a report again is safe.

@@ -6,23 +6,32 @@
  * generated folder is served from a local static server and shown in a VS Code panel or the
  * external browser.
  *
- * Reports are air-gapped: the generated pages lose Allure's Google Analytics tag and get a Content
- * Security Policy and a link guard, and the server sends the same policy, so a report never reaches
- * another host.
+ * Reports are air-gapped: AllureCli (shared with the exported bot runner) strips Allure's Google
+ * Analytics tag from the generated pages and writes a Content Security Policy and a link guard into
+ * them, and the server sends the same policy, so a report never reaches another host.
  *
  * RESOURCES:
  * Allure 3 CLI: https://allurereport.org/docs/v3/
  * Webview iframes and localhost: https://code.visualstudio.com/api/advanced-topics/remote-extensions#option-2-use-a-port-mapping
  */
-import * as childProcess from 'node:child_process';
 import * as fs from 'node:fs/promises';
 import * as http from 'node:http';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { ALLURE_CATEGORIES, ALLURE_MERGED_FOLDER, AllureConverter } from './allure-converter';
-import { BrandingService } from './branding-service';
+
 import { WebviewPages } from '../extensions/webview-pages';
+
 import { Logger } from '../logging/logger';
+
+import {
+    ALLURE_CONTENT_SECURITY_POLICY,
+    AllureCli
+} from './allure-cli';
+import {
+    ALLURE_MERGED_FOLDER,
+    AllureConverter
+} from './allure-converter';
+import { BrandingService } from './branding-service';
 
 // Content types for the files an Allure report holds.
 const CONTENT_TYPES: Record<string, string> = {
@@ -42,64 +51,6 @@ const CONTENT_TYPES: Record<string, string> = {
     '.woff': 'font/woff',
     '.woff2': 'font/woff2'
 };
-
-// Upper bound for one report generation.
-const GENERATE_TIMEOUT_MILLISECONDS = 5 * 60 * 1000;
-
-// Content Security Policy of every Allure report page (air gap). The report loads only from its
-// own local server: scripts, styles, data, fonts, images, and frames. The browser refuses any other
-// host, so nothing leaves the machine, even when a later Allure version adds a remote call. Inline
-// code is the report's own start-up script; data: and blob: hold its icons and attachments.
-const ALLURE_CONTENT_SECURITY_POLICY = [
-    "default-src 'self'",
-    "script-src 'self' 'unsafe-inline'",
-    "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:",
-    "font-src 'self' data:",
-    "media-src 'self' data: blob:",
-    "connect-src 'self'",
-    "frame-src 'self' data: blob:",
-    "worker-src 'self' blob:",
-    "object-src 'none'",
-    "base-uri 'self'",
-    "form-action 'none'"
-].join('; ');
-
-// Marks the air-gap block written into a report page.
-const AIRGAP_MARKER = 'data-g4-airgap';
-
-// Runs first in every report page, because the policy above cannot stop a navigation: a link to
-// another host does nothing when clicked, and window.open opens only an address of the report's own
-// server. A blank window is refused too: Allure's Playwright trace viewer opens one, sends it to
-// https://trace.playwright.dev and posts the trace to it. Allure's other links are the "Powered by"
-// footer and links from results; Test Wright results carry no links. Downloads use blob: addresses
-// of the report's own server and stay allowed.
-const AIRGAP_SCRIPT = `
-(() => {
-    const isLocal = (address) => {
-        try {
-            const text = String(address ?? '').trim();
-            const target = new URL(text, location.href);
-            const isPage = target.protocol === 'http:' || target.protocol === 'https:';
-            const isBlob = target.protocol === 'blob:';
-            return text !== '' && (isPage || isBlob) && new URL(target.href.replace(/^blob:/, '')).origin === location.origin;
-        } catch {
-            return false;
-        }
-    };
-    const stopExternalLink = (event) => {
-        const anchor = event.target instanceof Element ? event.target.closest('a[href]') : null;
-        if (anchor !== null && !isLocal(anchor.href)) {
-            event.preventDefault();
-            event.stopImmediatePropagation();
-        }
-    };
-    document.addEventListener('click', stopExternalLink, true);
-    document.addEventListener('auxclick', stopExternalLink, true);
-    const openWindow = window.open.bind(window);
-    window.open = (address, ...rest) => isLocal(address) ? openWindow(address, ...rest) : null;
-})();
-`;
 
 /**
  * Generates Allure reports and opens them.
@@ -301,7 +252,7 @@ export class AllureReportService implements vscode.Disposable {
     }
 
     /**
-     * Runs the Allure 3 CLI `generate` command, then air-gaps the report pages.
+     * Runs the bundled Allure 3 CLI `generate` command on VS Code's own Node runtime, then air-gaps the report pages.
      *
      * @remarks
      * Allure's pages load Google Analytics. The report must not reach any other host, so a report
@@ -313,48 +264,19 @@ export class AllureReportService implements vscode.Disposable {
      * @returns Null on success, or the error text.
      */
     public async generateReport(resultsFolders: string[], outputFolder: string, reportName: string): Promise<string | null> {
-        const cliPath = path.join(this._context.extensionPath, 'node_modules', 'allure', 'cli.js');
-        const configPath = await this.writeConfig();
-        const args = [cliPath, 'generate', ...resultsFolders, '--output', outputFolder, '--name', reportName, '--config', configPath];
-        const error = await this.invokeAllureCli(args, outputFolder);
+        // Keep the config in the extension storage; the report is served, so it keeps the default layout.
+        const configPath = await AllureCli.writeConfig(this._context.globalStorageUri.fsPath, false);
 
-        if (error !== null) {
-            return error;
-        }
-
-        return AllureReportService.updateReportPages(outputFolder);
-    }
-
-    // Runs the Allure CLI on VS Code's own Node runtime; resolves null on success, or the error text.
-    private invokeAllureCli(args: string[], outputFolder: string): Promise<string | null> {
-        return new Promise((resolve) => {
-            const output: string[] = [];
-            const child = childProcess.spawn(process.execPath, args, {
-                cwd: path.dirname(outputFolder),
-                env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', NO_COLOR: '1' },
-                windowsHide: true
-            });
-            const timer = setTimeout(() => child.kill(), GENERATE_TIMEOUT_MILLISECONDS);
-
-            child.stdout.on('data', (chunk) => output.push(`${chunk}`));
-            child.stderr.on('data', (chunk) => output.push(`${chunk}`));
-
-            child.on('error', (error) => {
-                clearTimeout(timer);
-                resolve(`The Allure CLI could not start: ${error.message}`);
-            });
-
-            child.on('close', (code) => {
-                clearTimeout(timer);
-
-                const text = output.join('').trim();
-
-                if (text !== '') {
-                    this._logger.information(`allure generate: ${text}`);
-                }
-
-                resolve(code === 0 ? null : `Allure generate exited with code ${code}: ${text.split('\n').slice(-3).join(' ')}`);
-            });
+        // Run the bundled CLI on VS Code's runtime, which needs ELECTRON_RUN_AS_NODE to act as plain Node.
+        return AllureCli.generateReport({
+            cliPath: path.join(this._context.extensionPath, 'node_modules', 'allure', 'cli.js'),
+            configPath,
+            environment: { ELECTRON_RUN_AS_NODE: '1' },
+            nodePath: process.execPath,
+            outputFolder,
+            reportName,
+            resultsFolders,
+            writeOutput: (text) => this._logger.information(text)
         });
     }
 
@@ -453,90 +375,6 @@ export class AllureReportService implements vscode.Disposable {
 </html>`;
     }
 
-    // Air-gaps one report page: drops every script that loads from, or reports to, another host
-    // (Allure's Google Analytics tag and its gtag set-up), and writes the policy and the link guard
-    // first in <head>, so they apply before any other script runs. Returns null when the page has no
-    // <head> to write them into.
-    private static convertToAirgappedHtml(html: string): string | null {
-        // Keep the report's own scripts and drop the remote ones; plain text search, no regex.
-        const parts: string[] = [];
-        let position = 0;
-
-        while (position < html.length) {
-            const start = html.indexOf('<script', position);
-
-            if (start === -1) {
-                parts.push(html.slice(position));
-                break;
-            }
-
-            const closing = html.indexOf('</script>', start);
-            const end = closing === -1 ? html.length : closing + '</script>'.length;
-            const block = html.slice(start, end);
-
-            parts.push(html.slice(position, start));
-
-            if (!AllureReportService.testRemoteScript(block)) {
-                parts.push(block);
-            }
-
-            position = end;
-        }
-
-        // Write the policy and the link guard right after <head>.
-        const page = parts.join('');
-        const head = /<head(?:\s[^>]*)?>/i.exec(page);
-
-        if (head === null) {
-            return null;
-        }
-
-        const airgap = `\n    <meta http-equiv="Content-Security-Policy" content="${ALLURE_CONTENT_SECURITY_POLICY}" ${AIRGAP_MARKER}>`
-            + `\n    <script ${AIRGAP_MARKER}>${AIRGAP_SCRIPT}</script>`;
-        const insertAt = head.index + head[0].length;
-
-        return page.slice(0, insertAt) + airgap + page.slice(insertAt);
-    }
-
-    // True when a script block loads code from another host (src with a scheme and //, or just //),
-    // or is Google Analytics set-up code (gtag calls; report data is Base64 and never holds them).
-    private static testRemoteScript(block: string): boolean {
-        const openingTag = block.slice(0, block.indexOf('>') + 1).toLowerCase();
-        const isRemoteSource = /\ssrc\s*=\s*["']?(?:[a-z][a-z0-9+.-]*:)?\/\//.exec(openingTag) !== null;
-        const isAnalytics = block.includes('googletagmanager') || block.includes('gtag(');
-
-        return isRemoteSource || isAnalytics;
-    }
-
-    // Air-gaps every HTML page of a generated report (index.html, and awesome/index.html when Allure
-    // writes one). Returns null on success, or the error text when a page cannot be air-gapped.
-    private static async updateReportPages(outputFolder: string): Promise<string | null> {
-        // Find the pages in every subfolder, so no page of the report is served unchanged.
-        const entries = await fs.readdir(outputFolder, { recursive: true });
-        const pages = entries.filter((entry) => entry.toLowerCase().endsWith('.html'));
-
-        // Rewrite each page in place; one page without <head> stops the report from opening.
-        for (const page of pages) {
-            const pagePath = path.join(outputFolder, page);
-            const html = await fs.readFile(pagePath, 'utf8');
-
-            // A page written by an earlier run of this method already holds the air gap.
-            if (html.includes(AIRGAP_MARKER)) {
-                continue;
-            }
-
-            const airgappedHtml = AllureReportService.convertToAirgappedHtml(html);
-
-            if (airgappedHtml === null) {
-                return `The Allure report page ${page} has no <head>, so it cannot be kept off the network; the report was not opened.`;
-            }
-
-            await fs.writeFile(pagePath, airgappedHtml, 'utf8');
-        }
-
-        return null;
-    }
-
     // True when a folder holds at least one Allure result file.
     private static async testResultsFolder(folderPath: string): Promise<boolean> {
         try {
@@ -553,17 +391,5 @@ export class AllureReportService implements vscode.Disposable {
         } catch {
             return false;
         }
-    }
-
-    // Writes the Allure 3 config (Test Wright's categories) to the extension storage; returns its path.
-    // Allure 3's report reads categories from its config, not from categories.json in the results.
-    private async writeConfig(): Promise<string> {
-        const folder = this._context.globalStorageUri.fsPath;
-        const configPath = path.join(folder, 'allurerc.json');
-
-        await fs.mkdir(folder, { recursive: true });
-        await fs.writeFile(configPath, JSON.stringify({ categories: ALLURE_CATEGORIES }, null, 2), 'utf8');
-
-        return configPath;
     }
 }

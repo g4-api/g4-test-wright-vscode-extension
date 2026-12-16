@@ -66,6 +66,7 @@ Every command is listed under the `G4 Test Wright` category in the Command Palet
 | `TestWright.AddPracticeBots` | Add Practice Bots | Command Palette; the **Add Practice Bots** link in the launcher view | Copies the practice bots into the open project. | Needs a G4 project (the folder that holds `manifest.json`). Existing files are kept. |
 | `TestWright.ShowRunReport` | Open Run Report | Explorer menu for a `run.json` file | Opens the summary of that run. | Hidden from the Command Palette. Select a `run.json` first. |
 | `TestWright.ConvertRunToAllure` | Convert Run to Allure Results | Explorer menu for a `run.json` file | Writes the Allure results (`<run>-allure/results`) for that run. | Hidden from the Command Palette. Select a `run.json` first. |
+| `TestWright.ExportBotScript` | Export as Script... | Explorer menu for a bot file or a folder inside `bots` | Writes a `.cmd` or `.sh` script that runs the bot or folder without VS Code, with the same data rows, reports, and Allure output. | Hidden from the Command Palette. See [Run bots from a script](resources.docs/run-bots-from-a-script.md). |
 | `TestWright.RefreshDocuments` | Refresh Documentation | Title bar of the **Documentation** view | Reads the learning paths folder again. | Hidden from the Command Palette. |
 | `TestWright.ShowComponentGallery` | Show Component Gallery (Development) | Command Palette, only in the Extension Development Host | Opens the gallery of the `g4-*` webview components. | For contributors. |
 
@@ -188,7 +189,8 @@ g4-test-wright-vscode-extension/
     ├── logging/
     ├── models/
     ├── providers/              # Test Wright panel, run report tabs, Documentation view
-    ├── services/               # discovery, request builder, evaluator, run, repositories, Allure, scheduler
+    ├── runner/                 # the bot runner of exported scripts (bundled into dist/g4-bot-runner.js)
+    ├── services/               # discovery, request builder, evaluator, run engine, repositories, Allure, scheduler, script export
     └── extension.ts
 ```
 
