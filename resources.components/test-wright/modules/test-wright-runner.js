@@ -72,21 +72,11 @@ async function invokePlanRun(items, { parallel = false } = {}) {
 
     // Describe every item for the host: its key, position, bot, and one data row per iteration.
     items.forEach((item) => {
-        const row = state.plan.find((candidate) => candidate.uid === item.uid) || {};
-        const folder = row.folder || state.folderPath;
-        const key = row.key || newItemKey();
+        const row = state.plan.find((candidate) => candidate.uid === item.uid) || { testId: item.testId, data: [] };
+        const bot = newRunBot(row);
 
-        runItemsByKey.set(key, { uid: item.uid, testId: item.testId, outcomes: [] });
-        bots.push({
-            key,
-            id: item.testId,
-            name: row.name || item.testId,
-            suite: row.suite || '',
-            tags: row.tags || [],
-            position: state.plan.indexOf(row) + 1,
-            data: getRunData(row),
-            path: joinPath(folder, item.testId)
-        });
+        runItemsByKey.set(bot.key, { uid: item.uid, testId: item.testId, outcomes: [] });
+        bots.push(bot);
     });
 
     const applyToRow = (key, status, message = '') => {
@@ -201,6 +191,30 @@ async function invokePlanRun(items, { parallel = false } = {}) {
     void updateEngineStatus();
 
     return summary.failed;
+}
+
+/**
+ * Describes one plan item the way a run sends it to the host: its key, plan position, bot, and one
+ * data row per iteration. Export plan as script sends the same description, so a script runs what
+ * Run runs.
+ *
+ * @param {object} row - The plan row.
+ * @returns {object} The run item { key, id, name, suite, tags, position, data, path }.
+ */
+function newRunBot(row) {
+    // Read the bot below the bots root the item came from, which may differ from the panel's.
+    const folder = row.folder || state.folderPath;
+
+    return {
+        key: row.key || newItemKey(),
+        id: row.testId,
+        name: row.name || row.testId,
+        suite: row.suite || '',
+        tags: row.tags || [],
+        position: state.plan.indexOf(row) + 1,
+        data: getRunData(row),
+        path: joinPath(folder, row.testId)
+    };
 }
 
 /**

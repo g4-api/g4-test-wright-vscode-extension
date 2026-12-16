@@ -188,10 +188,14 @@ export class BrandingService {
     /**
      * Replaces the branding when the value is a branding with placeholder values.
      *
-     * @param value - The candidate branding, from the Hub or the global state.
+     * @remarks
+     * Public for the exported bot runner, which has no Hub connection of its own at start and applies the branding
+     * the export saved, so its reports carry the same labels as the extension's.
+     *
+     * @param value - The candidate branding, from the Hub, the global state, or an export file.
      * @returns True when the value was applied.
      */
-    private static setSettings(value: unknown): boolean {
+    public static setSettings(value: unknown): boolean {
         // Refuse anything without a token map, so a malformed answer cannot blank the labels.
         const tokens = (value as Partial<BrandingSettings> | undefined)?.tokens;
         const isBranding = typeof tokens === 'object' && tokens !== null;

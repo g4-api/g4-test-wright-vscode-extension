@@ -8,26 +8,26 @@ Shared manifest keys (the engine address, authentication, driver parameters, eng
 
 | Item | Location | Notes | Source |
 | --- | --- | --- | --- |
-| Workspace folder | The first folder of the VS Code workspace | Other folders of a multi-root workspace are ignored | `src/extensions/utilities.ts:218` |
-| Project folder | `<workspace>\src` when that holds `manifest.json` and the workspace folder does not; otherwise the workspace folder | Same rule as G4 Studio | `src/extensions/utilities.ts:164` |
-| Manifest | `<project>\manifest.json` | Read once and cached; an invalid file counts as no manifest | `src/extensions/utilities.ts:296` |
-| Bots | `<project>\bots` | Searched recursively | `src/extensions/utilities.ts:57` |
-| Environments | `<project>\environments` | Top level only | `src/extensions/utilities.ts:91`, `src/services/bots-discovery-service.ts:79` |
-| Plans | `<project>\.repositories` | Plan files and data files you save there | `src/extensions/utilities.ts:150` |
-| Reports | `<reportsFolder>\reports` | `reportsFolder` is relative to the project folder and defaults to `.` | `src/extensions/utilities.ts:193` |
-| Reports without a project | `%TEMP%\g4-test-wright\reports` | Used when no workspace folder is open, so there is no reports folder | `src/services/run-service.ts:264` |
+| Workspace folder | The first folder of the VS Code workspace | Other folders of a multi-root workspace are ignored | `src/extensions/utilities.ts:177` |
+| Project folder | `<workspace>\src` when that holds `manifest.json` and the workspace folder does not; otherwise the workspace folder | Same rule as G4 Studio | `src/extensions/project-layout.ts:85` |
+| Manifest | `<project>\manifest.json` | Read once and cached; an invalid file counts as no manifest | `src/extensions/utilities.ts:110-115`, `src/extensions/project-layout.ts:164` |
+| Bots | `<project>\bots` | Searched recursively | `src/extensions/utilities.ts:55` |
+| Environments | `<project>\environments` | Top level only | `src/extensions/utilities.ts:79`, `src/services/bots-discovery-service.ts:89` |
+| Plans | `<project>\.repositories` | Plan files and data files you save there | `src/extensions/utilities.ts:126` |
+| Reports | `<reportsFolder>\reports` | `reportsFolder` is relative to the project folder and defaults to `.` | `src/extensions/project-layout.ts:109` |
+| Reports without a project | `%TEMP%\g4-test-wright\reports` | Used when no workspace folder is open, so there is no reports folder | `src/services/run-engine.ts:282` |
 
 ## Limits
 
 | Limit | What happens | Source |
 | --- | --- | --- |
-| First workspace folder only | Bots, environments, plans and reports of the other folders are not seen | `src/extensions/utilities.ts:218` |
-| Bot scan skips hidden folders, `node_modules` and `reports` | A bot inside any of them is not listed | `src/services/bots-discovery-service.ts:20, 153` |
-| Bot files are `.json`, `.g4` and `.g4bot` that parse as JSON and hold a `stages` array | Other files are skipped and named in a warning | `src/services/bots-discovery-service.ts:13, 53-60` |
+| First workspace folder only | Bots, environments, plans and reports of the other folders are not seen | `src/extensions/utilities.ts:177` |
+| Bot scan skips hidden folders, `node_modules` and `reports` | A bot inside any of them is not listed | `src/services/bots-discovery-service.ts:30, 163` |
+| Bot files are `.json`, `.g4` and `.g4bot` that parse as JSON and hold a `stages` array | Other files are skipped and named in a warning | `src/services/bots-discovery-service.ts:18, 63-70` |
 | Plan and report scans go at most 6 folders deep | Files deeper than that are not listed | `src/services/repository-service.ts:17, 134` |
 | Plan and report scans skip `node_modules` and folders that start with `allure-` | Allure output is never searched for plans or run records | `src/services/repository-service.ts:152` |
-| Environment names are letters, digits and `_` only | A file with another name is listed with an issue and is not synced | `src/services/bots-discovery-service.ts:17, 94-96` |
-| Plans and reports folders are created only in a G4 project | Without a `manifest.json`, Test Wright creates no folder | `src/extensions/utilities.ts:234` |
+| Environment names are letters, digits and `_` only | A file with another name is listed with an issue and is not synced | `src/services/bots-discovery-service.ts:22, 104-106` |
+| Plans and reports folders are created only in a G4 project | Without a `manifest.json`, Test Wright creates no folder | `src/extensions/utilities.ts:192` |
 
 ## Manifest keys Test Wright reads
 
@@ -35,17 +35,17 @@ Test Wright reads the project `manifest.json`. It has no settings of its own in 
 
 | Key | Default | Where it is read | What it does |
 | --- | --- | --- | --- |
-| `g4Server.host` | none | `src/extensions/utilities.ts:70-79` | Engine host. Without it, Test Wright uses `http://localhost:9944` |
-| `g4Server.schema` | `http` | `src/extensions/utilities.ts:77` | Engine schema |
-| `g4Server.port` | none | `src/extensions/utilities.ts:78` | Engine port, added as `:<port>` when set |
+| `g4Server.host` | none | `src/extensions/project-layout.ts:51-65` | Engine host. Without it, Test Wright uses `http://localhost:9944` |
+| `g4Server.schema` | `http` | `src/extensions/project-layout.ts:61` | Engine schema |
+| `g4Server.port` | none | `src/extensions/project-layout.ts:62` | Engine port, added as `:<port>` when set |
 | `authentication.token` | none | `src/services/bot-request-builder.ts:41-45` | When it is a non-empty text, it replaces the token of every bot |
 | `authentication` (other keys) | none | `src/services/bot-request-builder.ts:39` | Fills only the keys a bot leaves out |
 | `driverParameters` | none | `src/services/bot-request-builder.ts:47` | Fills only the keys a bot leaves out, recursively |
 | `settings` (engine sections) | none | `src/services/bot-request-builder.ts:48` | Fills only the keys a bot leaves out, recursively |
-| `settings.clientLogSettings.logLevel` | `information` | `src/extensions/utilities.ts:101-108` | Level of the "G4 Test Wright" output channel |
-| `settings.clientLogSettings.sourceOptions` | `{ "filter": "include", "sources": [] }` | `src/extensions/utilities.ts:105` | Which logger names are written |
-| `settings.clientLogConfiguration` | none | `src/extensions/utilities.ts:101` | The name G4 Studio's Settings Editor writes. It is read only when `clientLogSettings` is absent |
-| `settings.clientReportSettings.reportsFolder` | `.` | `src/extensions/utilities.ts:193` | Parent of the `reports` folder, relative to the project folder |
+| `settings.clientLogSettings.logLevel` | `information` | `src/extensions/utilities.ts:89-96` | Level of the "G4 Test Wright" output channel |
+| `settings.clientLogSettings.sourceOptions` | `{ "filter": "include", "sources": [] }` | `src/extensions/utilities.ts:95` | Which logger names are written |
+| `settings.clientLogConfiguration` | none | `src/extensions/utilities.ts:89` | The name G4 Studio's Settings Editor writes. It is read only when `clientLogSettings` is absent |
+| `settings.clientReportSettings.reportsFolder` | `.` | `src/extensions/project-layout.ts:109` | Parent of the `reports` folder, relative to the project folder |
 
 ### The merge rule
 
@@ -75,8 +75,8 @@ A bot is a G4 automation request. Test Wright adds nothing to it. It uses two pa
 
 | Field | Used for | Source |
 | --- | --- | --- |
-| `stages` | A file without a `stages` array is not a bot | `src/services/bots-discovery-service.ts:53` |
-| `reference.tags` | Tags shown in the tree and written as Allure labels. Empty or non-text entries are dropped | `src/services/bots-discovery-service.ts:172-174` |
+| `stages` | A file without a `stages` array is not a bot | `src/services/bots-discovery-service.ts:63` |
+| `reference.tags` | Tags shown in the tree and written as Allure labels. Empty or non-text entries are dropped | `src/services/bots-discovery-service.ts:182-184` |
 
 ## Plan file (`g4-test-wright-plan`)
 
@@ -178,11 +178,11 @@ The default file name is `g4-data-<time>.json`, where the time has `:` and `.` r
 
 | Rule | Detail | Source |
 | --- | --- | --- |
-| Location | `<project>\environments\<name>.json`, top level only | `src/services/bots-discovery-service.ts:79-92` |
-| Name | The file name without `.json`. Letters, digits and `_` only | `src/services/bots-discovery-service.ts:17` |
-| Content | One JSON object of parameter names and values. Anything else is listed with an issue and cannot be chosen | `src/services/bots-discovery-service.ts:101-106` |
+| Location | `<project>\environments\<name>.json`, top level only | `src/services/bots-discovery-service.ts:89-102` |
+| Name | The file name without `.json`. Letters, digits and `_` only | `src/services/bots-discovery-service.ts:22` |
+| Content | One JSON object of parameter names and values. Anything else is listed with an issue and cannot be chosen | `src/services/bots-discovery-service.ts:111-116` |
 | Upload | Sent to the engine before the run as text values: a text stays as it is, `null` becomes an empty text, an object becomes JSON text, any other value becomes its text form | `src/clients/g4-client.ts:122-135` |
-| Failure | A failed upload is a warning in the console; the run continues with the engine copy, if there is one | `src/services/run-service.ts:384-407` |
+| Failure | A failed upload is a warning in the console; the run continues with the engine copy, if there is one | `src/services/run-engine.ts:437-463` |
 
 ```json
 {
@@ -194,7 +194,7 @@ The default file name is `g4-data-<time>.json`, where the time has `:` and `.` r
 
 ## Run folder and `run.json`
 
-Every run writes one folder named `yyyyMMdd-HHmmss` under the reports folder (`src/extensions/utilities.ts:248`). When two runs start in the same second, the second gets `-2`, the next `-3`, and so on (`src/services/run-service.ts:263-276`).
+Every run writes one folder named `yyyyMMdd-HHmmss` under the reports folder (`src/extensions/project-layout.ts:120-130`). When two runs start in the same second, the second gets `-2`, the next `-3`, and so on (`src/services/run-engine.ts:281-295`).
 
 ```text
 reports/
@@ -213,23 +213,23 @@ reports/
 
 | Field | Type | Meaning | Source |
 | --- | --- | --- | --- |
-| `type` | text | Always `g4-test-wright-run`. A file with another value is not listed | `src/services/run-service.ts:175`, `src/services/repository-service.ts:113` |
-| `version` | number | Always `1` | `src/services/run-service.ts:176` |
-| `name` | text | The run folder name | `src/services/run-service.ts:177` |
-| `label` | text | Schedule label, or an empty text | `src/services/run-service.ts:178` |
-| `scheduled` | true or false | True when a schedule started the run | `src/services/run-service.ts:179` |
-| `startedAt`, `finishedAt` | text | ISO date-times | `src/services/run-service.ts:180-181` |
-| `duration` | number | Milliseconds | `src/services/run-service.ts:182` |
-| `environment` | text | Selected environment, or an empty text | `src/services/run-service.ts:183` |
-| `engine` | text | Engine address the run used | `src/services/run-service.ts:184` |
-| `botsFolder` | text | The bots root | `src/services/run-service.ts:185` |
-| `parallel` | true or false | Whether bots ran at the same time | `src/services/run-service.ts:186` |
-| `iterations` | number | Number of iterations; `0` when the plan had none | `src/services/run-service.ts:187` |
-| `status` | text | Status of the whole run | `src/services/run-service.ts:188` |
-| `tally` | object | Counts per status (see below) | `src/services/run-service.ts:189` |
-| `tests` | array | One record per bot execution (see below) | `src/services/run-service.ts:190` |
+| `type` | text | Always `g4-test-wright-run`. A file with another value is not listed | `src/services/run-engine.ts:166`, `src/services/repository-service.ts:113` |
+| `version` | number | Always `1` | `src/services/run-engine.ts:167` |
+| `name` | text | The run folder name | `src/services/run-engine.ts:168` |
+| `label` | text | Schedule label, the export name for a script run, or an empty text | `src/services/run-engine.ts:169`, `src/runner/bot-script-runner.ts:202, 234` |
+| `scheduled` | true or false | True when a schedule started the run | `src/services/run-engine.ts:170` |
+| `startedAt`, `finishedAt` | text | ISO date-times | `src/services/run-engine.ts:171-172` |
+| `duration` | number | Milliseconds | `src/services/run-engine.ts:173` |
+| `environment` | text | Selected environment, or an empty text | `src/services/run-engine.ts:174` |
+| `engine` | text | Engine address the run used | `src/services/run-engine.ts:175` |
+| `botsFolder` | text | The bots root | `src/services/run-engine.ts:176` |
+| `parallel` | true or false | Whether bots ran at the same time | `src/services/run-engine.ts:177` |
+| `iterations` | number | Number of iterations; `0` when the plan had none | `src/services/run-engine.ts:178` |
+| `status` | text | Status of the whole run | `src/services/run-engine.ts:179` |
+| `tally` | object | Counts per status (see below) | `src/services/run-engine.ts:180` |
+| `tests` | array | One record per bot execution (see below) | `src/services/run-engine.ts:181` |
 
-`tally` holds `total`, `passed`, `failed`, `warning`, `broken` and `canceled` (`src/services/run-service.ts:535-537`).
+`tally` holds `total`, `passed`, `failed`, `warning`, `broken` and `canceled` (`src/services/run-engine.ts:632-642`).
 
 Each entry of `tests`:
 
@@ -251,9 +251,9 @@ Each entry of `tests`:
 
 ### `.g4rpt` report
 
-One file per bot execution, in the run folder. It holds the Base64 text of the engine response JSON, the same format G4 Studio saves (`src/services/run-service.ts:641-653`). The name is the bot id without its extension, with `/` replaced by `.`, then `.p<position>`, `.i<iteration>`, and `.r<data row>` when they apply. A repeated name gets `-2`, `-3` and so on (`src/services/run-service.ts:549-565`).
+One file per bot execution, in the run folder. It holds the Base64 text of the engine response JSON, the same format G4 Studio saves (`src/services/run-engine.ts:676-688`). The name is the bot id without its extension, with `/` replaced by `.`, then `.p<position>`, `.i<iteration>`, and `.r<data row>` when they apply. A repeated name gets `-2`, `-3` and so on (`src/services/run-engine.ts:584-600`).
 
-A bot that runs its own data source gets all its rows back in one engine answer, one session per row. Test Wright saves one file per row, each holding only that row's session, and writes no combined file (`src/services/response-splitter.ts`, `src/services/run-service.ts:658-687`).
+A bot that runs its own data source gets all its rows back in one engine answer, one session per row. Test Wright saves one file per row, each holding only that row's session, and writes no combined file (`src/services/response-splitter.ts`, `src/services/run-engine.ts:693-722`).
 
 ## Allure results layout
 
@@ -272,12 +272,33 @@ When **Collect** is on, the run writes Allure results next to the run folder.
 
 A new conversion deletes the old results folder of that run first, so results are never doubled (`src/services/allure-converter.ts:113`). For parameters, labels and categories, see [Allure in Depth](allure-in-depth/README.md).
 
+## Exported script (`g4-test-wright-export`)
+
+**Export as Script** writes one folder, `<sandbox>\bot-scripts\<project>\<name>`, with the script, the bot runner, and `export.json` (`src/services/bot-script-export-service.ts:248-285`). **Export plan as script** in the panel writes `<sandbox>\bot-scripts\<project>\plans\<name>` (`src/services/bot-script-export-service.ts:138-143`, `:300-346`). `<project>` is the project folder name, or its parent's name when the folder is `src` (`src/services/bot-script-export-service.ts:155-159`). See [Run bots from a script](run-bots-from-a-script.md).
+
+| Field | Type | Meaning | Source |
+| --- | --- | --- | --- |
+| `type` | text | Always `g4-test-wright-export`. The runner refuses any other file, and one without the fields below | `src/models/bot-script-models.ts:22`, `src/runner/bot-script-runner.ts:255-269` |
+| `version` | number | `1` for a bot or folder export, `2` for a plan export | `src/models/bot-script-models.ts:25` |
+| `name` | text | The bot, folder, or plan name, also the export folder name | `src/models/bot-script-models.ts:28` |
+| `mode` | text | `linked` or `self-contained` | `src/models/bot-script-models.ts:31` |
+| `exportedAt` | text | ISO date-time of the export | `src/models/bot-script-models.ts:34` |
+| `botsFolder` | text | The bots root; `bots` in a self-contained export. A plan export records the panel's bots folder | `src/models/bot-script-models.ts:40` |
+| `target` | text | The exported bot or folder, relative to the bots root; empty for the whole root and for a plan | `src/models/bot-script-models.ts:46` |
+| `isFolder` | true or false | Whether the target is a folder | `src/models/bot-script-models.ts:49` |
+| `manifestPath` | text | The manifest; empty when the project has none | `src/models/bot-script-models.ts:52` |
+| `environmentsFolder` | text | The environments folder; empty when there is none | `src/models/bot-script-models.ts:55` |
+| `environment` | text | The default environment; empty for none | `src/models/bot-script-models.ts:58` |
+| `branding` | object | The branding placeholders at export time, for the report labels | `src/models/bot-script-models.ts:63-66` |
+| `plan` | object | A plan export only: `items` (the checked items with `key`, `id`, `path`, `name`, `suite`, `tags`, `position`, and `data`), `iterations`, and `parallel` (the default of the run) | `src/models/bot-script-models.ts:72, 82-120`, `src/runner/bot-script-runner.ts:611-632` |
+
+Paths are absolute in a linked export and relative to the export folder in a self-contained one. A run writes `reports\<yyyyMMdd-HHmmss>` and `<run>-allure` in the export folder, as described above, and the Allure report is a single `index.html` (`src/runner/bot-script-runner.ts:527-569`). Replacing an export keeps its `reports` folder (`src/services/bot-script-export-service.ts:349-359`).
+
 ## What Test Wright does not do
 
 | Not supported | Detail |
 | --- | --- |
 | VS Code Testing API | Test Wright has its own panel and tree. A search of `src` finds no use of the Testing API |
-| Command line | The extension has only `main: ./dist/extension.js` and no `bin` entry in `package.json` (`package.json:38`). Runs start from the panel or a schedule |
 | Several workspace folders | Only the first one is used |
 
 Back to the [Test Wright learning paths](test-wright-learning.md).

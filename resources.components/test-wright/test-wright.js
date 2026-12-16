@@ -20,6 +20,7 @@ const state = {
     scheduledRuns: [],               // host schedules [{ id, runAt, label, items, testParallel, environment }]
     parallelMode: false,             // SCHEDULE: due runs start in parallel (true) or queue (false)
     planParallel: false,             // PLAN: bots within a run execute in parallel (true) or sequentially
+    planName: '',                    // PLAN: name of the plan file it was loaded from or saved to ('' = never saved)
     collapsedNodes: new Set(),       // suites that are collapsed
     consoleOpen: false,
     consoleUnread: false,
@@ -101,7 +102,7 @@ function getElements() {
         'tag-filter', 'input-schedule', 'btn-schedule', 'schedule-list', 'toggle-parallel-runs',
         'count-total', 'count-visible', 'count-plan', 'count-checked', 'count-iterations',
         'btn-edit-iterations', 'btn-run', 'btn-stop',
-        'btn-clear-plan', 'btn-import-plan', 'btn-export-plan', 'btn-save-plan-repo',
+        'btn-clear-plan', 'btn-import-plan', 'btn-export-plan', 'btn-save-plan-repo', 'btn-export-plan-script',
         'toggle-parallel-tests', 'btn-clear-tree', 'btn-expand-tree', 'btn-collapse-tree', 'tree-list',
         'plan-list', 'pane-resizer', 'resizer-right', 'repo', 'repo-accordion',
         'btn-select-plans-folder', 'repo-folder', 'btn-refresh-plans', 'toggle-plans-append', 'repo-list',
@@ -155,6 +156,7 @@ function registerEvents() {
     elements['btn-import-plan'].addEventListener('click', readPlan);
     elements['btn-export-plan'].addEventListener('click', savePlan);
     elements['btn-save-plan-repo'].addEventListener('click', savePlanToRepo);
+    elements['btn-export-plan-script'].addEventListener('click', () => void exportPlanScript());
     elements['btn-clear-plan'].addEventListener('click', clearPlan);
     elements['btn-clear-tree'].addEventListener('click', clearTree);
     elements['btn-expand-tree'].addEventListener('click', () => setAllNodesCollapsed(false));

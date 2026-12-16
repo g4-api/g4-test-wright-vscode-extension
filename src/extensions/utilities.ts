@@ -8,12 +8,10 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { JsonReader } from './json-reader';
+
 import { LogSettings } from '../logging/logger-base';
 
-// Characters that cannot appear in a Windows or POSIX file name.
-// Linear: one character class with a single quantifier.
-const FORBIDDEN_FILE_NAME_PATTERN = /[\\/:*?"<>|]+/g;
+import { ProjectLayout } from './project-layout';
 
 /**
  * Static helpers shared by commands, providers, and services.
@@ -43,7 +41,7 @@ export class Utilities {
      * @returns The Base64 text.
      */
     public static convertToBase64(text: string): string {
-        return Buffer.from(text, 'utf8').toString('base64');
+        return ProjectLayout.convertToBase64(text);
     }
 
     /**
@@ -67,17 +65,7 @@ export class Utilities {
      * @returns The engine base URL without a trailing slash.
      */
     public static getEngineEndpoint(): string {
-        const server = this.getManifest()?.g4Server;
-        const isServer = server !== undefined && server !== null && typeof server === 'object';
-
-        if (!isServer || !server.host) {
-            return 'http://localhost:9944';
-        }
-
-        const schema = server.schema || 'http';
-        const port = server.port ? `:${server.port}` : '';
-
-        return `${schema}://${server.host}${port}`;
+        return ProjectLayout.getEngineEndpoint(this.getManifest());
     }
 
     /**
@@ -149,17 +137,7 @@ export class Utilities {
      * @returns The absolute path, or an empty string when no workspace is open.
      */
     public static getProjectFolder(): string {
-        const workspace = this.getWorkspaceFolder();
-
-        if (workspace === '') {
-            return '';
-        }
-
-        const nestedFolder = path.join(workspace, 'src');
-        const isNestedProject = !fs.existsSync(path.join(workspace, 'manifest.json'))
-            && fs.existsSync(path.join(nestedFolder, 'manifest.json'));
-
-        return isNestedProject ? nestedFolder : workspace;
+        return ProjectLayout.getProjectFolder(this.getWorkspaceFolder());
     }
 
     /**
@@ -172,15 +150,7 @@ export class Utilities {
      * @returns The absolute path, or an empty string when no workspace is open.
      */
     public static getReportsFolder(): string {
-        const projectFolder = this.getProjectFolder();
-
-        if (projectFolder === '') {
-            return '';
-        }
-
-        const reportsParent = this.getManifest()?.settings?.clientReportSettings?.reportsFolder || '.';
-
-        return path.resolve(projectFolder, reportsParent, 'reports');
+        return ProjectLayout.getReportsFolder(this.getProjectFolder(), this.getManifest());
     }
 
     /**
@@ -246,15 +216,7 @@ export class Utilities {
      * @returns The run name.
      */
     public static newRunName(date: Date = new Date()): string {
-        // Local time, sortable and readable; the caller adds -2, -3... when two runs start in the same second.
-        const convertToTwoDigitText = (value: number): string => `${value}`.padStart(2, '0');
-        const month = convertToTwoDigitText(date.getMonth() + 1);
-        const day = convertToTwoDigitText(date.getDate());
-        const hours = convertToTwoDigitText(date.getHours());
-        const minutes = convertToTwoDigitText(date.getMinutes());
-        const seconds = convertToTwoDigitText(date.getSeconds());
-
-        return `${date.getFullYear()}${month}${day}-${hours}${minutes}${seconds}`;
+        return ProjectLayout.newRunName(date);
     }
 
     /**
@@ -264,9 +226,7 @@ export class Utilities {
      * @returns The name with forbidden characters replaced by an underscore.
      */
     public static newSafeFileName(text: string): string {
-        const safeName = text.replace(FORBIDDEN_FILE_NAME_PATTERN, '_').trim();
-
-        return safeName === '' ? 'unnamed' : safeName;
+        return ProjectLayout.newSafeFileName(text);
     }
 
     /**
@@ -286,16 +246,6 @@ export class Utilities {
      * @returns The parsed manifest, or null when it is missing or invalid.
      */
     private static readManifest(): any {
-        const projectFolder = this.getProjectFolder();
-
-        if (projectFolder === '') {
-            return null;
-        }
-
-        try {
-            return JsonReader.convertFromText(fs.readFileSync(path.join(projectFolder, 'manifest.json'), 'utf8'));
-        } catch {
-            return null;
-        }
+        return ProjectLayout.readManifest(this.getProjectFolder());
     }
 }

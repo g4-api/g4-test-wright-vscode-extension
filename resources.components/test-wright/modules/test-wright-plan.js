@@ -85,6 +85,7 @@ async function clearPlan() {
 
     state.plan = [];
     state.iterations = [];
+    state.planName = '';
     showApp();
     writeLog(`Cleared the plan: ${itemCount} item(s)${iterationsText}.`, 'muted');
 }
@@ -207,6 +208,7 @@ function showButtons() {
     elements['btn-clear-plan'].disabled = state.plan.length === 0 || isRunning;
     elements['btn-export-plan'].disabled = state.plan.length === 0;
     elements['btn-save-plan-repo'].disabled = state.plan.length === 0;
+    elements['btn-export-plan-script'].disabled = !hasChecked || isRunning;
     elements['btn-edit-iterations'].disabled = state.plan.length === 0;
     elements['btn-clear-tree'].disabled = state.tests.length === 0 || isRunning;
     elements['btn-schedule'].disabled = !hasChecked || !isScheduleValid || isScheduleFull;
