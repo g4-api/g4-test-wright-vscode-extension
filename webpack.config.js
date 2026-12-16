@@ -16,13 +16,17 @@ const extensionConfig = {
     // Keep output close to source for easier debugging.
     mode: 'none',
 
-    // Entry point of the extension.
-    entry: './src/extension.ts',
+    // Entry points: the extension, and the bot runner the Export as Script command copies into every export. The
+    // runner never imports vscode, so it runs on plain Node.
+    entry: {
+        extension: './src/extension.ts',
+        'g4-bot-runner': './src/runner/g4-bot-runner.ts'
+    },
 
     output: {
-        // package.json points to ./dist/extension.js
+        // package.json points to ./dist/extension.js; exports copy ./dist/g4-bot-runner.js
         path: path.resolve(__dirname, 'dist'),
-        filename: 'extension.js',
+        filename: '[name].js',
         libraryTarget: 'commonjs2',
 
         // Makes source-map paths easier for VS Code to resolve.

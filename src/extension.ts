@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 
 import { AddPracticeBotsCommand } from './commands/add-practice-bots';
+import { ExportBotScriptCommand } from './commands/export-bot-script';
 import { ShowComponentGalleryCommand } from './commands/show-component-gallery';
 import {
     ConvertRunToAllureCommand,
@@ -81,6 +82,7 @@ export function activate(context: vscode.ExtensionContext): void {
     new AddPracticeBotsCommand(context, panelProvider).register();
     new ShowRunReportCommand(context, runReports).register();
     new ConvertRunToAllureCommand(context).register();
+    new ExportBotScriptCommand(context).register();
     new ShowComponentGalleryCommand(context).register();
 
     // The component gallery is a development aid: list it only when running from source (F5).

@@ -1,6 +1,7 @@
 {
     "command.TestWright.AddPracticeBots.category": "G4 Test Wright",
     "command.TestWright.ConvertRunToAllure.category": "G4 Test Wright",
+    "command.TestWright.ExportBotScript.category": "G4 Test Wright",
     "command.TestWright.OpenNew.category": "G4 Test Wright",
     "command.TestWright.RefreshDocuments.category": "G4 Test Wright",
     "command.TestWright.Show.category": "G4 Test Wright",

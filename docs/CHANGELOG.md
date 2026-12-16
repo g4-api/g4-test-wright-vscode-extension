@@ -2,6 +2,29 @@
 
 All notable user-visible changes to G4 Studio Test Wright are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased
+
+### Added
+
+- **Export as Script** on a bot file or a folder inside `bots` writes a `.cmd` or `.sh` script that runs the bots
+  without VS Code, the way Test Wright runs them: a bot's own data rows become one test each, the statuses are the
+  same, and each run writes `run.json`, one `.g4rpt` per execution, the Allure results, and an air-gapped single-file
+  Allure report. A linked export runs the project's own files; a self-contained export copies the bots, the manifest,
+  the environments, and the data files. Exports go to `<sandbox>/bot-scripts/<project>/<name>`. The script takes
+  `--environment`, `--hub`, `--parallel`, `--no-report`, `--no-open`, and `--reports`, opens the report in the
+  default browser at the end (not in a CI job), and exits with `0` (passed), `1` (failed, broken, or stopped), or
+  `2` (nothing ran). See [Run bots from a script](../resources.docs/run-bots-from-a-script.md).
+- **Export plan as script** in the Testing Plan toolbar exports the checked plan items the same way: in plan order,
+  with duplicates, each item's data rows, the plan iterations, and the Parallel Tests toggle as the default. A plan
+  may mix bots from several bots folders; a self-contained export copies them to one folder per bots root. Plan
+  exports go to `<sandbox>/bot-scripts/<project>/plans/<name>`, and a missing bot file stops the export. A new
+  `--sequential` option runs a parallel plan one bot at a time.
+
+### Changed
+
+- The Allure report policy also allows `data:` and `blob:` for the report's own data requests, which a single-file
+  report needs. Neither leaves the machine, so reports stay air-gapped.
+
 ## 2026.12.16
 
 ### Fixed

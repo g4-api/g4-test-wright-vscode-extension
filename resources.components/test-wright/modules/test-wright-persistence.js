@@ -24,6 +24,7 @@ function newStateSnapshot() {
         appendMode: state.appendMode,
         reportsAppendMode: state.reportsAppendMode,
         planParallel: state.planParallel,
+        planName: state.planName,
         collapsedSections: [...state.collapsedSections],
         accordionSizes: state.accordionSizes,
         filterText: state.filterText,
@@ -90,6 +91,7 @@ async function restoreSession() {
     state.appendMode = Boolean(saved?.appendMode);
     state.reportsAppendMode = Boolean(saved?.reportsAppendMode);
     state.planParallel = Boolean(saved?.planParallel);
+    state.planName = typeof saved?.planName === 'string' ? saved.planName : '';
     state.collapsedSections = new Set(Array.isArray(saved?.collapsedSections) ? saved.collapsedSections : ['allure']);
     state.accordionSizes = { plans: 1, reports: 1, allure: 1, ...(saved?.accordionSizes || {}) };
     state.filterText = saved?.filterText || '';

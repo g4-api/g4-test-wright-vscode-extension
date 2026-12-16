@@ -1,6 +1,7 @@
 {
     "command.TestWright.AddPracticeBots.category": "{testWright}",
     "command.TestWright.ConvertRunToAllure.category": "{testWright}",
+    "command.TestWright.ExportBotScript.category": "{testWright}",
     "command.TestWright.OpenNew.category": "{testWright}",
     "command.TestWright.RefreshDocuments.category": "{testWright}",
     "command.TestWright.Show.category": "{testWright}",

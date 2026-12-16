@@ -45,6 +45,68 @@ function addLoadedPlan(plan, source) {
 }
 
 /**
+ * Exports the checked plan items as a .cmd or .sh script that runs them outside VS Code.
+ *
+ * The host asks the questions (name, mode, script type, environment) and writes the export. The
+ * plan sent is what Run would run now: the checked items in plan order, each with its data rows
+ * and its own bots root, plus the iterations and the Parallel Tests toggle.
+ *
+ * @returns {Promise<void>}
+ */
+async function exportPlanScript() {
+    // Refuse an export with nothing checked: the script would run nothing.
+    const checkedItems = getCheckedPlanItems();
+
+    if (checkedItems.length === 0) {
+        writeLog('Nothing to export: check the plan items to export first.', 'warn');
+
+        return;
+    }
+
+    // Check the plan the way Run does, so the script never gets stale columns, empty values, or no
+    // iteration to run; the check reads the bots again before the rows are taken below.
+    if (!await testRunData(checkedItems)) {
+        writeLog('Export plan as script stopped: fix the plan as the line above says, then export again.', 'warn');
+
+        return;
+    }
+
+    // Take the checked items as Run sends them, each with the bots root it came from.
+    const items = checkedItems.map((row) => ({ ...newRunBot(row), folder: row.folder || state.folderPath }));
+
+    // Hand the plan to the host, which asks the questions and writes the export.
+    let result;
+
+    try {
+        result = await g4Host.request('plan:exportScript', {
+            botsFolder: state.folderPath,
+            environment: state.environment,
+            items,
+            iterations: state.iterations.map((iteration) => ({ include: iteration.include !== false })),
+            parallel: state.planParallel,
+            planName: state.planName
+        });
+    } catch (error) {
+        result = { error: error.message };
+    }
+
+    // Report the outcome: a failure, a canceled question, or the written script.
+    if (result?.error) {
+        writeLog(`Export plan as script failed: ${result.error}`, 'fail');
+
+        return;
+    }
+
+    if (!result?.scriptPath) {
+        writeLog('Export plan as script canceled.', 'muted');
+
+        return;
+    }
+
+    writeLog(`Plan exported as script: ${result.scriptPath} (${items.length} item(s)).`, 'pass');
+}
+
+/**
  * Builds the default plan file name (no extension).
  *
  * @returns {string} For example "g4-plan-2026-10-08T14-30-05-123Z".
@@ -90,6 +152,16 @@ function getPlanIterationsFromFile(plan) {
     const iterations = Array.isArray(plan?.iterations) ? plan.iterations : [];
 
     return iterations.map((iteration) => ({ include: iteration?.include !== false }));
+}
+
+/**
+ * Returns a plan's name from its file path or file name: the file name without .json.
+ *
+ * @param {string} filePath - The plan file path or name.
+ * @returns {string} For example "smoke" for "C:/plans/smoke.json" or "smoke.json".
+ */
+function getPlanName(filePath) {
+    return `${filePath || ''}`.split(PATH_SEPARATOR_PATTERN).pop().replace(PLAN_JSON_EXTENSION_PATTERN, '');
 }
 
 /**
@@ -221,6 +293,8 @@ async function savePlan() {
         return;
     }
 
+    // The plan now carries the file's name, which Export plan as script offers as the export name.
+    state.planName = getPlanName(result.filePath);
     writeLog(`Plan exported: ${result.filePath} (${planJson.items.length} items).`, 'info');
 }
 
@@ -284,6 +358,8 @@ async function savePlanToRepo() {
             result = await g4Host.request('plans:saveToFolder', { ...request, overwrite: true });
         }
 
+        // The plan now carries the file's name, which Export plan as script offers as the export name.
+        state.planName = getPlanName(result.filePath);
         writeLog(`Plan saved to repository: ${result.filePath} (${state.plan.length} items).`, 'info');
 
         // The repository shows the folder it was saved to, so the new plan is visible.
@@ -338,6 +414,9 @@ function setLoadedPlan(plan, source) {
     state.plan = items;
     state.iterations = getPlanIterationsFromFile(plan);
     state.planParallel = Boolean(plan.parallel);
+
+    // Name the plan after its file; a plan loaded from a schedule has no file, so it has no name.
+    state.planName = PLAN_JSON_EXTENSION_PATTERN.test(source) ? getPlanName(source) : '';
     writeLog(`Plan loaded: ${source} (${items.length} items).`, 'info');
     showApp();
 

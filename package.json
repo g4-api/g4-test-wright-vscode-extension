@@ -78,6 +78,11 @@
                 "title": "Open Run Report"
             },
             {
+                "command": "TestWright.ExportBotScript",
+                "category": "%command.TestWright.ExportBotScript.category%",
+                "title": "Export as Script..."
+            },
+            {
                 "command": "TestWright.ConvertRunToAllure",
                 "category": "%command.TestWright.ConvertRunToAllure.category%",
                 "title": "Convert Run to Allure Results"
@@ -137,6 +142,16 @@
                     "command": "TestWright.ConvertRunToAllure",
                     "group": "navigation@2",
                     "when": "resourceScheme == file && !explorerResourceIsFolder && resourceFilename == run.json"
+                },
+                {
+                    "command": "TestWright.ExportBotScript",
+                    "group": "navigation@5",
+                    "when": "resourceScheme == file && !explorerResourceIsFolder && resourceExtname =~ /\\.(json|g4|g4bot)$/i && resourceDirname =~ /(^|[\\\\/])bots([\\\\/]|$)/i"
+                },
+                {
+                    "command": "TestWright.ExportBotScript",
+                    "group": "navigation@5",
+                    "when": "resourceScheme == file && explorerResourceIsFolder && (resourceFilename =~ /^bots$/i || resourceDirname =~ /(^|[\\\\/])bots([\\\\/]|$)/i)"
                 }
             ],
             "commandPalette": [
@@ -150,6 +165,10 @@
                 },
                 {
                     "command": "TestWright.ConvertRunToAllure",
+                    "when": "false"
+                },
+                {
+                    "command": "TestWright.ExportBotScript",
                     "when": "false"
                 },
                 {
